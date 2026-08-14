@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Language Translation Tool</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f2f5ff;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        textarea {
+            height: 150px;
+            resize: vertical;
+        }
+
+        .languages {
+            display: flex;
+            gap: 15px;
+        }
+
+        .languages div {
+            width: 50%;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 8px;
+            background: #4f46e5;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #3730a3;
+        }
+
+        #copyButton {
+            background: #555;
+        }
+
+        #copyButton:hover {
+            background: #333;
+        }
+
+        #status {
+            text-align: center;
+            margin-top: 15px;
+            color: #555;
+        }
+
+        @media (max-width: 600px) {
+            .languages {
+                flex-direction: column;
+            }
+
+            .languages div {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Language Translation Tool</h1>
+
+        <div class="languages">
+
+            <div>
+                <label>Source Language</label>
+
+                <select id="sourceLanguage">
+                    <option value="en">English</option>
+                    <option value="te">Telugu</option>
+                    <option value="hi">Hindi</option>
+                    <option value="ta">Tamil</option>
+                    <option value="kn">Kannada</option>
+                    <option value="ml">Malayalam</option>
+                    <option value="fr">French</option>
+                    <option value="de">German</option>
+                    <option value="es">Spanish</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Target Language</label>
+
+                <select id="targetLanguage">
+                    <option value="te">Telugu</option>
+                    <option value="en">English</option>
+                    <option value="hi">Hindi</option>
+                    <option value="ta">Tamil</option>
+                    <option value="kn">Kannada</option>
+                    <option value="ml">Malayalam</option>
+                    <option value="fr">French</option>
+                    <option value="de">German</option>
+                    <option value="es">Spanish</option>
+                </select>
+            </div>
+
+        </div>
+
+        <label>Enter Text</label>
+
+        <textarea id="inputText"
+            placeholder="Enter text to translate..."></textarea>
+
+        <button id="translateButton" onclick="translateText()">
+            Translate
+        </button>
+
+        <label>Translated Text</label>
+
+        <textarea id="outputText"
+            placeholder="Translation will appear here..."
+            readonly></textarea>
+
+        <button id="copyButton" onclick="copyText()">
+            Copy Translation
+        </button>
+
+        <p id="status"></p>
+
+    </div>
+
+    <script>
+
+        async function translateText() {
+
+            const text =
+                document.getElementById("inputText").value.trim();
+
+            const source =
+                document.getElementById("sourceLanguage").value;
+
+            const target =
+                document.getElementById("targetLanguage").value;
+
+            const output =
+                document.getElementById("outputText");
+
+            const status =
+                document.getElementById("status");
+
+            const button =
+                document.getElementById("translateButton");
+
+            if (text === "") {
+                status.textContent =
+                    "Please enter some text.";
+                return;
+            }
+
+            if (source === target) {
+                output.value = text;
+                status.textContent =
+                    "Translation completed.";
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = "Translating...";
+            status.textContent = "Please wait...";
+
+            try {
+
+                const url =
+                    "https://api.mymemory.translated.net/get?q=" +
+                    encodeURIComponent(text) +
+                    "&langpair=" +
+                    source +
+                    "|" +
+                    target;
+
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error("Network error");
+                }
+
+                const data = await response.json();
+
+                if (
+                    data.responseData &&
+                    data.responseData.translatedText
+                ) {
+
+                    output.value =
+                        data.responseData.translatedText;
+
+                    status.textContent =
+                        "Translation completed successfully.";
+
+                } else {
+
+                    throw new Error("Translation failed");
+
+                }
+
+            } catch (error) {
+
+                output.value = "";
+
+                status.textContent =
+                    "Translation failed. Check your internet connection.";
+
+            }
+
+            button.disabled = false;
+            button.textContent = "Translate";
+        }
+
+        function copyText() {
+
+            const output =
+                document.getElementById("outputText");
+
+            const status =
+                document.getElementById("status");
+
+            if (output.value.trim() === "") {
+                status.textContent =
+                    "Nothing to copy.";
+                return;
+            }
+
+            navigator.clipboard.writeText(output.value)
+                .then(function () {
+
+                    status.textContent =
+                        "Translation copied!";
+
+                })
+                .catch(function () {
+
+                    output.select();
+
+                    document.execCommand("copy");
+
+                    status.textContent =
+                        "Translation copied!";
+
+                });
+        }
+
+    </script>
+
+</body>
+</html>
